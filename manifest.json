@@ -1,0 +1,9 @@
+{
+  "name": "Masroufi",
+  "short_name": "Masroufi",
+  "description": "Masroufi — Gestionnaire de budget étudiant tunisien (TND)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0055a4"
+}

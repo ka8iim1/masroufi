@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr-TN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Masroufi" />
+  <meta name="theme-color" content="#1d4e89" id="meta-theme-color" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Masroufi — iPhone 13 PWA</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="medina">
+  <main class="stage">
+    <!-- iPhone 13 PWA Frame (390x844 screen) -->
+    <div class="iphone-frame" role="region" aria-label="Masroufi iPhone 13 PWA">
+      <span class="hw-btn hw-action" aria-hidden="true"></span>
+      <span class="hw-btn hw-vol-up" aria-hidden="true"></span>
+      <span class="hw-btn hw-vol-down" aria-hidden="true"></span>
+      <span class="hw-btn hw-power" aria-hidden="true"></span>
+
+      <div class="iphone-screen">
+        <!-- iPhone 13 Notch + iOS Status Bar -->
+        <header class="ios-status-bar">
+          <span class="status-time" id="ios-clock">11:16</span>
+          <div class="iphone13-notch" aria-hidden="true">
+            <span class="notch-speaker"></span>
+            <span class="notch-camera"></span>
+          </div>
+          <div class="status-icons" aria-hidden="true">
+            <svg class="icon-signal" viewBox="0 0 18 12" width="16" height="11">
+              <rect x="0" y="7" width="3" height="5" rx="0.8" fill="currentColor" />
+              <rect x="4.5" y="5" width="3" height="7" rx="0.8" fill="currentColor" />
+              <rect x="9" y="2.5" width="3" height="9.5" rx="0.8" fill="currentColor" />
+              <rect x="13.5" y="0" width="3" height="12" rx="0.8" fill="currentColor" />
+            </svg>
+            <svg class="icon-wifi" viewBox="0 0 16 12" width="15" height="11">
+              <path d="M8 9.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm-3.5-2.1a5 5 0 0 1 7 0l1.1-1.1a6.5 6.5 0 0 0-9.2 0l1.1 1.1zm-2.4-2.4a8.4 8.4 0 0 1 11.8 0l1.1-1.1a10 10 0 0 0-14 0l1.1 1.1z" fill="currentColor"/>
+            </svg>
+            <div class="battery">
+              <div class="battery-level"></div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Translucent Notification Toast (below notch) -->
+        <div class="ios-toast" id="ios-toast" role="status" aria-live="polite"></div>
+
+        <!-- Main App Surface -->
+        <div class="app-surface" id="app-surface">
+          <!-- Translucent Top Navigation Bar -->
+          <nav class="ios-navbar" aria-label="En-tête">
+            <div class="navbar-row">
+              <div class="brand-title-wrap">
+                <h1 class="navbar-title" id="nav-title">Masroufi</h1>
+                <span class="brand-subtitle" id="theme-badge">Medina Hammamet</span>
+              </div>
+              <div class="navbar-actions">
+                <button class="theme-pill pressable" id="btn-open-theme" type="button" aria-label="Changer le thème tunisien" title="Thèmes Tounsia">
+                  <span class="swatch-dot"></span>
+                </button>
+                <button class="pill-btn pressable" id="btn-quick-add" type="button" aria-label="Zid Masrouf">
+                  <span class="plus-glyph">+</span>
+                  <span>Zid</span>
+                </button>
+              </div>
+            </div>
+          </nav>
+
+          <!-- Scrollable Viewport -->
+          <div class="scroll-content" id="scroll-content">
+            <!-- TAB 1: EL KOL (OVERVIEW) -->
+            <section class="tab-panel active" id="tab-overview" aria-labelledby="nav-title">
+              <!-- Hero Balance Card with Tunisian Zellige Accent -->
+              <div class="hero-card">
+                <div class="zellige-strip" aria-hidden="true"></div>
+                <div class="hero-top">
+                  <span class="hero-eyebrow">El Be9i (Solde)</span>
+                  <span class="cycle-badge" id="cycle-badge">Reset 11/2026</span>
+                </div>
+                <div class="hero-balance tabular" id="val-remaining">0.000 TND</div>
+                <div class="hero-metrics">
+                  <div class="metric-pill">
+                    <span class="metric-label">Budget Bdeya</span>
+                    <span class="metric-val tabular" id="val-starting">0.000 TND</span>
+                  </div>
+                  <div class="metric-pill">
+                    <span class="metric-label">El Masrouf</span>
+                    <span class="metric-val metric-spent tabular" id="val-expenses">0.000 TND</span>
+                  </div>
+                </div>
+                <div class="hero-footer">
+                  <span>Budget El Chhar</span>
+                  <strong class="tabular" id="val-base">0.000 TND</strong>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div class="action-grid">
+                <button class="action-tile pressable" id="btn-open-expense" type="button">
+                  <span class="tile-icon tile-primary">+</span>
+                  <span class="tile-label">Zid Masrouf</span>
+                </button>
+                <button class="action-tile pressable" id="btn-open-budget" type="button">
+                  <span class="tile-icon tile-secondary">DT</span>
+                  <span class="tile-label">Budget Chhar</span>
+                </button>
+                <button class="action-tile pressable" id="btn-open-reset" type="button">
+                  <span class="tile-icon tile-danger">&#8635;</span>
+                  <span class="tile-label">Chhar Jdid</span>
+                </button>
+              </div>
+
+              <!-- Recent Expenses List -->
+              <div class="section-header">
+                <h2>A5er El Masarif</h2>
+                <span class="section-count" id="expense-count">0 7ajet</span>
+              </div>
+              <div class="ios-list" id="recent-list"></div>
+            </section>
+
+            <!-- TAB 2: CATÉGORIES -->
+            <section class="tab-panel" id="tab-categories" aria-label="Masarif bel Catégorie">
+              <div class="grand-total-card">
+                <div>
+                  <span class="hero-eyebrow">Majmou3 El Masrouf</span>
+                  <div class="grand-total-val tabular" id="val-grand-total">0.000 TND</div>
+                </div>
+                <span class="cycle-badge" id="cat-count-badge">0 catégories</span>
+              </div>
+              <div id="categories-container"></div>
+            </section>
+          </div>
+
+          <!-- Translucent iOS Bottom Tab Bar -->
+          <footer class="ios-tabbar" role="tablist" aria-label="Navigation">
+            <button class="tab-item active pressable" data-tab="overview" role="tab" aria-selected="true" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5z" fill="currentColor"/>
+              </svg>
+              <span>El Kol</span>
+            </button>
+            <button class="tab-item pressable" data-tab="categories" role="tab" aria-selected="false" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M4 5h16v3H4V5zm0 5.5h16v3H4v-3zM4 16h16v3H4v-3z" fill="currentColor"/>
+              </svg>
+              <span>Catégories</span>
+            </button>
+          </footer>
+        </div>
+
+        <!-- Dimming Scrim for Sheets -->
+        <div class="sheet-scrim" id="sheet-scrim" aria-hidden="true"></div>
+
+        <!-- Interactive Draggable Bottom Sheet -->
+        <div class="ios-sheet" id="ios-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true">
+          <div class="sheet-grab-area" id="sheet-grab-area">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <button class="sheet-cancel pressable" id="sheet-cancel" type="button">Annuler</button>
+              <h2 class="sheet-title" id="sheet-title">Action</h2>
+              <span class="sheet-spacer"></span>
+            </div>
+          </div>
+          <div class="sheet-body" id="sheet-body">
+            <!-- Form 1: Zid Masrouf -->
+            <form id="form-expense" class="sheet-form" novalidate>
+              <label class="ios-field">
+                <span class="field-label">El Mablagh (TND)</span>
+                <input id="inp-amount" type="text" inputmode="decimal" placeholder="0.000" required />
+              </label>
+
+              <div class="ios-field">
+                <span class="field-label">Catégorie</span>
+                <div class="chip-row" id="category-chips">
+                  <button type="button" class="chip active pressable" data-cat="Mekla">Mekla</button>
+                  <button type="button" class="chip pressable" data-cat="Transport">Transport</button>
+                  <button type="button" class="chip pressable" data-cat="Fac">Fac</button>
+                  <button type="button" class="chip pressable" data-cat="9ahwa & Kharja">9ahwa</button>
+                  <button type="button" class="chip pressable" data-cat="Dhaw & Mé">Dhaw &amp; Mé</button>
+                  <button type="button" class="chip pressable" data-cat="O5ra">O5ra</button>
+                </div>
+                <input id="inp-category" type="text" maxlength="63" value="Mekla" placeholder="Ex: Mekla, Transport, Fac" required />
+              </div>
+
+              <label class="ios-field">
+                <span class="field-label">Chnouwa chrit?</span>
+                <input id="inp-description" type="text" maxlength="127" placeholder="Ex: Kaskrout w gazouz" required />
+              </label>
+
+              <p class="form-error" id="err-expense" role="alert"></p>
+              <button type="submit" class="ios-primary-btn pressable">Sajjel El Masrouf</button>
+            </form>
+
+            <!-- Form 2: Budget El Chhar -->
+            <form id="form-budget" class="sheet-form" novalidate>
+              <p class="sheet-note">7ott el budget mta3 kol chhar (bel Millimes). Yetzed 3al flous el be9ya ki tebda chhar jdid.</p>
+              <label class="ios-field">
+                <span class="field-label">Budget El Chhar (TND)</span>
+                <input id="inp-base-budget" type="text" inputmode="decimal" placeholder="500.000" required />
+              </label>
+              <p class="form-error" id="err-budget" role="alert"></p>
+              <button type="submit" class="ios-primary-btn pressable">Sajjel El Budget</button>
+            </form>
+
+            <!-- Form 3: Chhar Jdid (Reset) -->
+            <div id="form-reset" class="sheet-form">
+              <p class="sheet-note">
+                El masarif el kol bech yetfasskhou w budget el chhar yarja3 <strong>0.000 TND</strong>.
+                Ken fama flous be9ya (<strong id="reset-target-val">0.000 TND</strong>), tetzed automatiquement lel chhar ejjey.
+              </p>
+              <button type="button" id="btn-confirm-reset" class="ios-primary-btn pressable">Fassakh w Ebda Jdid (b'Carry-Over)</button>
+              <div class="reset-divider"><span>walla</span></div>
+              <p class="sheet-note">
+                <strong>Hard Reset:</strong> Yfassakh kolchi (el masarif, el budget, w el flous el be9ya) w yraja3 kolchi l'<strong>0.000 TND</strong>.
+              </p>
+              <button type="button" id="btn-hard-reset" class="ios-destructive-btn pressable">Hard Reset (Kolchi 0.000 TND)</button>
+            </div>
+
+            <!-- Form 4: Thèmes Tounsia -->
+            <div id="form-theme" class="sheet-form">
+              <p class="sheet-note">Khtar el thème elli y3ajbek l'Masroufi :</p>
+              <div class="theme-list" id="theme-list">
+                <button type="button" class="theme-option pressable" data-theme-pick="medina">
+                  <span class="theme-preview tp-medina"></span>
+                  <div class="theme-meta">
+                    <strong>Medina Hammamet</strong>
+                    <span>Zellige Azra9, Rmal w Olive</span>
+                  </div>
+                  <span class="theme-check" aria-hidden="true">&#10003;</span>
+                </button>
+                <button type="button" class="theme-option pressable" data-theme-pick="tunis-stamp">
+                  <span class="theme-preview tp-stamp"></span>
+                  <div class="theme-meta">
+                    <strong>Tunis Vintage</strong>
+                    <span>Papier Sépia, Zitouna w Terracotta</span>
+                  </div>
+                  <span class="theme-check" aria-hidden="true">&#10003;</span>
+                </button>
+                <button type="button" class="theme-option pressable" data-theme-pick="tounsi-red">
+                  <span class="theme-preview tp-red"></span>
+                  <div class="theme-meta">
+                    <strong>Drapeau</strong>
+                    <span>A7mar Velvet w Dentelle Ivoire</span>
+                  </div>
+                  <span class="theme-check" aria-hidden="true">&#10003;</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- iOS Home Indicator -->
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

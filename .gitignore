@@ -1,0 +1,7 @@
+tracker
+budget_state.txt
+expenses.csv
+__pycache__/
+*.pyc
+.DS_Store
+Start_Masroufi_Server.desktop

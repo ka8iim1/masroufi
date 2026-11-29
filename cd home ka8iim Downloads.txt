@@ -1,0 +1,1 @@
+cd "/home/ka8iim/Downloads/projet c " && python3 server.py
