@@ -6,6 +6,7 @@ import datetime
 import http.server
 import json
 import os
+import socket
 import socketserver
 
 PORT = 8080
@@ -266,7 +267,23 @@ class ReusableTCPServer(socketserver.TCPServer):
     allow_reuse_address = True
 
 
+def get_lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
 if __name__ == "__main__":
+    host_local = f"{socket.gethostname()}.local"
+    lan_ip = get_lan_ip()
     with ReusableTCPServer(("0.0.0.0", PORT), TrackerHandler) as httpd:
-        print(f"Serving Student Budget & Expense Tracker iPhone UI at http://0.0.0.0:{PORT}")
+        print("Masroufi Server is running!")
+        print(f"  Universal (any shared Wi-Fi/hotspot): http://{host_local}:{PORT}")
+        print(f"  Current LAN IP:                       http://{lan_ip}:{PORT}")
+        print(f"  Local PC:                             http://127.0.0.1:{PORT}")
         httpd.serve_forever()

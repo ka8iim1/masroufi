@@ -443,27 +443,158 @@
     }
   });
 
-  // --- API Calls (Always pull fresh from database) ---
+  // --- On-Device Fallback (used automatically on Vercel / offline when no Python server) ---
+  const LOCAL_KEY = "masroufi_db_v1";
+
+  function loadLocalDb() {
+    const now = new Date();
+    const fallback = {
+      state: {
+        base_budget: 0,
+        current_budget: 0,
+        last_reset_month: now.getMonth() + 1,
+        last_reset_year: now.getFullYear(),
+      },
+      expenses: [],
+    };
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (!raw) {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(fallback));
+        return fallback;
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.state || !Array.isArray(parsed.expenses)) return fallback;
+      return parsed;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveLocalDb(db) {
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(db));
+    } catch (_) {}
+  }
+
+  function localApi(endpoint, payload = {}) {
+    const now = new Date();
+    const day = now.getDate();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    const db = loadLocalDb();
+
+    if (endpoint === "state") {
+      const curTotal = year * 12 + month;
+      const lastTotal = db.state.last_reset_year * 12 + db.state.last_reset_month;
+      const diff = curTotal - lastTotal;
+      let applied = false;
+      let prevRemaining = 0;
+
+      if ((diff === 1 && day >= 5) || diff >= 2) {
+        const spent = db.expenses.reduce((s, e) => s + e.amount, 0);
+        prevRemaining = Math.round((db.state.current_budget - spent) * 1000) / 1000;
+        db.state.current_budget = Math.round((db.state.base_budget + prevRemaining) * 1000) / 1000;
+        db.expenses = [];
+        db.state.last_reset_month = month;
+        db.state.last_reset_year = year;
+        saveLocalDb(db);
+        applied = true;
+      }
+      return { state: db.state, expenses: db.expenses, rollover: { applied, prev_remaining: prevRemaining } };
+    }
+
+    if (endpoint === "budget") {
+      const newBase = Math.round(Number(payload.base_budget) * 1000) / 1000;
+      const oldBase = db.state.base_budget;
+      db.state.base_budget = newBase;
+      let appliedNow = false;
+      if (db.expenses.length === 0) {
+        if (oldBase === 0) {
+          db.state.current_budget = Math.round((db.state.current_budget + newBase) * 1000) / 1000;
+          appliedNow = true;
+        } else if (db.state.current_budget === oldBase) {
+          db.state.current_budget = newBase;
+          appliedNow = true;
+        }
+      }
+      saveLocalDb(db);
+      return { state: db.state, expenses: db.expenses, applied_now: appliedNow };
+    }
+
+    if (endpoint === "expenses") {
+      db.expenses.push({
+        category: String(payload.category || "").trim().slice(0, 63),
+        description: String(payload.description || "").trim().slice(0, 127),
+        amount: Math.round(Number(payload.amount) * 1000) / 1000,
+      });
+      saveLocalDb(db);
+      return { state: db.state, expenses: db.expenses };
+    }
+
+    if (endpoint === "reset") {
+      const spent = db.expenses.reduce((s, e) => s + e.amount, 0);
+      const rem = Math.round((db.state.current_budget - spent) * 1000) / 1000;
+      const carried = rem > 0 ? rem : 0;
+      db.expenses = [];
+      db.state.base_budget = 0;
+      db.state.current_budget = carried;
+      db.state.last_reset_month = month;
+      db.state.last_reset_year = year;
+      saveLocalDb(db);
+      return { state: db.state, expenses: db.expenses, carried_over: carried };
+    }
+
+    if (endpoint === "hard-reset") {
+      db.expenses = [];
+      db.state = {
+        base_budget: 0,
+        current_budget: 0,
+        last_reset_month: month,
+        last_reset_year: year,
+      };
+      saveLocalDb(db);
+      return { state: db.state, expenses: db.expenses };
+    }
+
+    return db;
+  }
+
+  async function apiRequest(endpoint, method = "GET", payload = null) {
+    const url = method === "GET" ? `/api/${endpoint}?t=${Date.now()}` : `/api/${endpoint}`;
+    try {
+      const opts = { method, cache: "no-store" };
+      if (payload !== null) {
+        opts.headers = { "Content-Type": "application/json" };
+        opts.body = JSON.stringify(payload);
+      }
+      const res = await fetch(url, opts);
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        // Static host (e.g. Vercel) returned HTML 404 -> use on-device localStorage
+        return { ok: true, data: localApi(endpoint, payload || {}) };
+      }
+      const data = await res.json();
+      return { ok: res.ok, data };
+    } catch (_) {
+      return { ok: true, data: localApi(endpoint, payload || {}) };
+    }
+  }
+
+  // --- API Calls (Always pull fresh from server or localStorage fallback) ---
   let isFetching = false;
-  async function fetchState(retries = 2) {
+  async function fetchState() {
     if (isFetching) return;
     isFetching = true;
     try {
-      const res = await fetch(`/api/state?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      appData = { state: data.state, expenses: data.expenses };
-      render();
-      if (data.rollover && data.rollover.applied) {
-        showNotice(`Rollover: ${fmtMoney(data.rollover.prev_remaining)} tzedet`);
+      const { ok, data } = await apiRequest("state", "GET");
+      if (ok && data && data.state) {
+        appData = { state: data.state, expenses: data.expenses || [] };
+        render();
+        if (data.rollover && data.rollover.applied) {
+          showNotice(`Rollover: ${fmtMoney(data.rollover.prev_remaining)} tzedet`);
+        }
       }
-    } catch (_) {
-      if (retries > 0) {
-        isFetching = false;
-        setTimeout(() => fetchState(retries - 1), 1000);
-        return;
-      }
-      showNotice("Serveur mouch ye5dem (server.py)");
     } finally {
       isFetching = false;
     }
@@ -501,13 +632,8 @@
     const submitBtn = formExpense.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
     try {
-      const res = await fetch("/api/expenses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, category, description }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
+      const { ok, data } = await apiRequest("expenses", "POST", { amount, category, description });
+      if (!ok) {
         errExpense.textContent = data.error || "Mochkla fi tasjil el masrouf.";
         return;
       }
@@ -518,8 +644,6 @@
       render();
       closeSheet(0);
       showNotice(`Sajjalt ${fmtMoney(amount)} • ${category}`);
-    } catch (_) {
-      errExpense.textContent = "Mochkla fel connexion m3a serveur.";
     } finally {
       submitBtn.disabled = false;
     }
@@ -537,13 +661,8 @@
     const submitBtn = formBudget.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
     try {
-      const res = await fetch("/api/budget", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ base_budget: base }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
+      const { ok, data } = await apiRequest("budget", "POST", { base_budget: base });
+      if (!ok) {
         errBudget.textContent = data.error || "Mochkla fi tasjil el budget.";
         return;
       }
@@ -552,8 +671,6 @@
       render();
       closeSheet(0);
       showNotice(data.applied_now ? `Budget tbadal: ${fmtMoney(base)}` : "Budget sajjel lel chhar ejjey");
-    } catch (_) {
-      errBudget.textContent = "Mochkla fel connexion m3a serveur.";
     } finally {
       submitBtn.disabled = false;
     }
@@ -563,17 +680,14 @@
     const btn = document.getElementById("btn-confirm-reset");
     btn.disabled = true;
     try {
-      const res = await fetch("/api/reset", { method: "POST" });
-      const data = await res.json();
-      if (res.ok) {
+      const { ok, data } = await apiRequest("reset", "POST");
+      if (ok) {
         appData = { state: data.state, expenses: data.expenses };
         render();
         closeSheet(0);
         const carried = Number(data.carried_over) || 0;
         showNotice(carried > 0 ? `Chhar jdid • ${fmtMoney(carried)} met7afdha` : "Raj3et 0.000 TND");
       }
-    } catch (_) {
-      showNotice("Mochkla fel connexion");
     } finally {
       btn.disabled = false;
     }
@@ -583,16 +697,13 @@
     const btn = document.getElementById("btn-hard-reset");
     btn.disabled = true;
     try {
-      const res = await fetch("/api/hard-reset", { method: "POST" });
-      const data = await res.json();
-      if (res.ok) {
+      const { ok, data } = await apiRequest("hard-reset", "POST");
+      if (ok) {
         appData = { state: data.state, expenses: data.expenses };
         render();
         closeSheet(0);
         showNotice("Hard Reset • Kolchi rja3 0.000 TND");
       }
-    } catch (_) {
-      showNotice("Mochkla fel connexion");
     } finally {
       btn.disabled = false;
     }
